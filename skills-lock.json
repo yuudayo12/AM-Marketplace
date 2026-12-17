@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "image-enhancer": {
+      "commit": "ce4dca2d6a734c47861699f32bb60a00fcefc9fc",
+      "computedHash": "f8cadbc499891fc02835ad67f1767fbbed06d9c3c2d9949ef2a6f44b8f05c774",
+      "skillPath": "plugins/all-skills/skills/image-enhancer/SKILL.md",
+      "source": "davepoon/buildwithclaude",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
