@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script src="../js/sr-gl.js"></script><script>
+// usage from a test driver: await runTest("path/to/small.png", 1.0)
+window.runTest = async (src, dn) => {
+  const img = new Image(); img.src = src; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0,0,c.width,c.height);
+  const e = new SREngine(); if (!e.ok) return 'FAIL ' + e.reason;
+  const [a,b] = await Promise.all(['../models/realesr-general-x4v3.f16.json','../models/realesr-general-wdn-x4v3.f16.json'].map(u=>fetch(u).then(r=>r.json()).then(m=>Uint8Array.from(atob(m.data),c=>c.charCodeAt(0)).buffer)));
+  e.setWeights(a,b); e.setDenoise(dn);
+  const W=c.width*4,H=c.height*4, out=new Uint8ClampedArray(W*H*4);
+  await e.run(new Uint8Array(d.data.buffer), c.width, c.height, {margin:0, onTile:t=>{for(let y=0;y<t.h*4;y++)out.set(t.data.subarray(y*t.w*16,(y+1)*t.w*16),((t.y*4+y)*W+t.x*4)*4);}});
+  const o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').putImageData(new ImageData(out,W,H),0,0);
+  return [e.renderer, o.toDataURL('image/png')];
+};
+</script></body></html>

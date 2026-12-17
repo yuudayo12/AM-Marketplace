@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roblox Image Enhancer Studio</title>
+<meta name="claude:search" content="A dark, studio-style image enhancer for game screenshots that upscales 2x or 4x with a Real-ESRGAN network running on the GPU in the browser, plus deterministic denoising, sharpening, lighting and colour. Drop in a screenshot, pick a preset, press Generate, compare original and enhanced with a draggable split slider and zoom, then download PNG or JPG. Similar to Topaz-style photo upscalers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0f11;--p:#16181b;--p2:#1d2024;--p3:#24282d;--line:#2b2f35;--ink:#eceef0;--mute:#9ba2aa;--acc:#ff5a36;--acc2:#ff7a5c;--ok:#4cc98f;--warn:#f0b64a;--r:10px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0;line-height:1.1}
+h1{font-size:18px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 10px}
+small,.mute{color:var(--mute)}
+.app{display:grid;height:100%;grid-template-columns:280px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top top" "left view right" "bot bot bot"}
+header{grid-area:top;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--p)}
+header .logo{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,var(--acc),#c2301a);display:grid;place-items:center;flex:none}
+header .sub{color:var(--mute);font-size:13px}
+header .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line);border-radius:99px;font-size:13px;color:var(--mute);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.chip.ok i{background:var(--ok)}.chip.warn i{background:var(--warn)}
+aside{overflow:auto;background:var(--p);padding:14px;display:flex;flex-direction:column;gap:18px}
+aside.l{grid-area:left;border-right:1px solid var(--line)}
+aside.r{grid-area:right;border-left:1px solid var(--line)}
+section.box{display:flex;flex-direction:column}
+.drop{border:1.5px dashed #3a3f46;border-radius:var(--r);padding:16px;text-align:center;cursor:pointer;background:var(--p2);transition:border-color .15s,background .15s}
+.drop:hover,.drop:focus-visible,.drop.on{border-color:var(--acc);background:#22201f;outline:none}
+.drop b{display:block;font-weight:600;margin-bottom:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--p2);cursor:pointer;font-weight:500}
+.btn:hover{background:var(--p3)}
+.btn:focus-visible,.seg input:focus-visible+label,.pre:focus-visible,.ib:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.pri:hover{background:var(--acc2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;color:var(--acc2);cursor:pointer;padding:4px 0;min-height:32px}
+dl.an{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:10px 0 0;font-size:13px}
+dl.an dt{color:var(--mute)}dl.an dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.sugg{margin-top:10px;padding:8px 10px;border-radius:8px;background:#2a1f1b;border:1px solid #4a2c22;font-size:13px}
+.pres{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pre{min-height:52px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--p2);cursor:pointer}
+.pre b{display:block;font-weight:600;font-size:13px}.pre span{font-size:13px;color:var(--mute);line-height:1.25;display:block}
+.pre[aria-pressed=true]{border-color:var(--acc);background:#2a1d19}
+.ctl{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.ctl>span{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.seg{position:relative;display:flex;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{flex:1;text-align:center;padding:7px 4px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--mute);min-height:34px;display:grid;place-items:center;line-height:1.15}
+.seg label:hover{color:var(--ink)}
+.seg input:checked+label{background:var(--p3);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px #3a3f46}
+.seg input:disabled+label{opacity:.35;cursor:not-allowed}
+.seg.v{flex-direction:column}.seg.v label{text-align:left;justify-items:start;padding:7px 10px}
+.note{font-size:13px;color:var(--mute);line-height:1.4}
+.note.warn{color:var(--warn)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hi{display:flex;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--p2);cursor:pointer;text-align:left;width:100%}
+.hi img{width:56px;height:36px;object-fit:cover;border-radius:4px;flex:none;background:#000}
+.hi div{font-size:13px;line-height:1.3}.hi[aria-current=true]{border-color:var(--acc)}
+main{grid-area:view;display:flex;flex-direction:column;background:#0a0b0c;position:relative}
+.tools{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--p);flex-wrap:wrap}
+.tools .sp{flex:1}
+.tools .seg{flex:none}.tools .seg label{padding:7px 12px;flex:none}
+.ib{min-width:38px;height:36px;border-radius:7px;border:1px solid var(--line);background:var(--p2);cursor:pointer;display:grid;place-items:center;padding:0 8px;font-size:13px}
+.ib:hover{background:var(--p3)}.ib svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.zoom{min-width:56px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute)}
+.stage{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:repeating-conic-gradient(#121315 0 25%,#0d0e10 0 50%) 0 0/24px 24px}
+.stage.drag{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;top:12px;padding:4px 9px;border-radius:6px;background:rgba(10,11,12,.78);font-size:13px;font-weight:600;pointer-events:none}
+.tag.a{left:12px}.tag.b{right:12px;color:var(--acc2)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px;pointer-events:none}
+.expanded{position:fixed;inset:0;z-index:50}
+footer{grid-area:bot;display:flex;align-items:center;gap:14px;padding:10px 16px;border-top:1px solid var(--line);background:var(--p);flex-wrap:wrap}
+.gen{min-height:48px;padding:0 28px;font-size:15px;letter-spacing:.02em}
+.prog{flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px}
+.steps{display:flex;gap:4px;flex-wrap:wrap}
+.st{font-size:13px;color:#6d747c;display:flex;align-items:center;gap:5px;padding-right:8px}
+.st i{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor}
+.st.run{color:var(--ink)}.st.run i{background:var(--acc);border-color:var(--acc)}
+.st.done{color:var(--mute)}.st.done i{background:var(--ok);border-color:var(--ok)}
+.bar{height:6px;border-radius:9px;background:var(--p3);overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .2s}
+.msg{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.msg.err{color:#ff8a7a}
+.out{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;color:var(--mute);text-align:right}
+.out b{color:var(--ink);font-weight:600}
+.dropall{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(14,15,17,.82);border:3px dashed var(--acc);font:600 22px "Inter Tight",sans-serif}
+.dropall.on{display:grid}
+@media(max-width:1180px){.app{grid-template-columns:260px minmax(0,1fr) 270px}}
+@media(max-width:980px){
+ .app{height:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 62vh auto auto;grid-template-areas:"top top" "view view" "left right" "bot bot"}
+ aside{overflow:visible}
+ footer{position:sticky;bottom:0;z-index:5}
+}
+@media(max-width:640px){
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 56vh auto auto auto;grid-template-areas:"top" "view" "right" "left" "bot"}
+ aside.l,aside.r{border:0;border-top:1px solid var(--line)}
+ header .sub{display:none}
+ footer{gap:8px 10px;padding:8px 12px}
+ .gen{flex:1;min-height:44px}
+ .steps{display:none}
+ .prog{order:3;flex-basis:100%;min-width:0}
+ .out{order:2;flex-direction:row;gap:8px;align-items:center}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <div class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="none" stroke="#fff" stroke-width="2" transform="rotate(12 8 8)"/><rect x="6" y="6" width="4" height="4" fill="#fff" transform="rotate(12 8 8)"/></svg></div>
+  <div><h1>Roblox Image Enhancer Studio</h1><div class="sub">Enhance the original. Never recreate it.</div></div>
+  <div class="sp"></div>
+  <span class="chip" id="gpuChip"><i></i><span id="gpuText">Checking GPU…</span></span>
+  <claude-header></claude-header>
+ </header>
+
+ <aside class="l">
+  <section class="box">
+   <h2>Image</h2>
+   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image: drop a file or press to browse">
+    <b>Drop a screenshot here</b><small>or click to browse · PNG, JPG, WEBP</small>
+   </div>
+   <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+   <div class="row" style="justify-content:space-between"><button class="link" id="sampleBtn" type="button">Load sample scene</button><small id="fileName"></small></div>
+   <dl class="an" id="analysis"></dl>
+   <div class="sugg" id="sugg" hidden></div>
+  </section>
+  <section class="box">
+   <h2>Enhancement presets</h2>
+   <div class="pres" id="presets"></div>
+  </section>
+  <section class="box">
+   <h2>Processing engine</h2>
+   <div class="seg v" id="g-engine"></div>
+   <div class="ctl" id="mixRow" style="margin:10px 0 0"><span>AI strength</span><div class="seg" id="g-mix"></div></div>
+   <p class="note" id="engineNote"></p>
+  </section>
+  <section class="box">
+   <h2>History</h2>
+   <div class="hist" id="hist"><small>Results from this session appear here.</small></div>
+  </section>
+ </aside>
+
+ <main id="viewer">
+  <div class="tools">
+   <div class="seg" id="g-view" style="width:auto"></div>
+   <div class="sp"></div>
+   <button class="ib" id="zOut" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+   <span class="zoom" id="zoomTxt">—</span>
+   <button class="ib" id="zIn" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button>
+   <button class="ib" id="zFit" title="Fit to screen (0)">Fit</button>
+   <button class="ib" id="z100" title="100% pixel inspection (1)">100%</button>
+   <button class="ib" id="zReset" title="Reset zoom and slider" aria-label="Reset view"><svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5"/></svg></button>
+   <button class="ib" id="zFull" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <div class="stage" id="stage">
+   <canvas id="cv"></canvas>
+   <span class="tag a" id="tagA" hidden>Original</span><span class="tag b" id="tagB" hidden>Enhanced</span>
+   <div class="empty" id="empty">Drop a Roblox screenshot anywhere to begin</div>
+  </div>
+ </main>
+
+ <aside class="r">
+  <section class="box">
+   <h2>Upscaling</h2>
+   <div class="ctl"><div class="seg" id="g-scale"></div><p class="note" id="scaleNote"></p></div>
+  </section>
+  <section class="box">
+   <h2>Enhancement</h2>
+   <div class="ctl"><span>Detail enhancement</span><div class="seg" id="g-detail"></div></div>
+   <div class="ctl"><span>Sharpness</span><div class="seg" id="g-sharp"></div></div>
+   <div class="ctl"><span>Denoising</span><div class="seg" id="g-denoise"></div></div>
+   <div class="ctl"><span>Lighting</span><div class="seg" id="g-light"></div></div>
+   <div class="ctl"><span>Colour</span><div class="seg" id="g-colour"></div></div>
+   <div class="ctl"><span>Face preservation</span><div class="seg v" id="g-face"></div><p class="note" id="faceNote"></p></div>
+  </section>
+  <section class="box">
+   <h2>Output</h2>
+   <div class="ctl"><span>Format</span><div class="seg" id="g-fmt"></div></div>
+   <div class="ctl" id="qualRow"><span>JPG quality <b id="qualTxt">92</b></span><input type="range" id="qual" min="60" max="100" value="92" aria-label="JPG quality"></div>
+   <dl class="an" id="outInfo"></dl>
+  </section>
+ </aside>
+
+ <footer>
+  <button class="btn pri gen" id="genBtn" type="button" disabled>GENERATE</button>
+  <button class="btn" id="cancelBtn" type="button" hidden>Cancel</button>
+  <div class="prog">
+   <div class="steps" id="steps"></div>
+   <div class="bar"><b id="barFill"></b></div>
+   <div class="msg" id="msg" aria-live="polite">Load an image to start.</div>
+  </div>
+  <div class="out"><span id="outLine">No result yet</span><span id="sizeLine"></span></div>
+  <button class="btn" id="dlBtn" type="button" disabled>Download</button>
+ </footer>
+</div>
+<div class="dropall" id="dropall">Drop to load image</div>
+
+<script src="js/sr-gl.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
